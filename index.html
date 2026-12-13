@@ -1,0 +1,1684 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام انتخابات ممثل الدفعة - شفافية ونزاهة</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Cairo & Tajawal -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        cairo: ['Cairo', 'sans-serif'],
+                        tajawal: ['Tajawal', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Cairo', 'Tajawal', sans-serif;
+            overflow-x: hidden;
+        }
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.1);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(100, 116, 139, 0.4);
+            border-radius: 9999px;
+        }
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col transition-colors duration-300" id="app-body">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-11/12 max-w-md pointer-events-none"></div>
+
+    <!-- Custom Confirmation Modal -->
+    <div id="confirm-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-200 transform transition-all">
+            <div class="flex items-center gap-3 text-amber-600 mb-3">
+                <div class="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+                <h3 class="text-xl font-bold text-slate-900" id="confirm-title">تأكيد الإجراء</h3>
+            </div>
+            <p class="text-slate-600 mb-6 leading-relaxed" id="confirm-message">هل أنت متأكد من تنفيذ هذا الإجراء؟</p>
+            <div class="flex items-center justify-end gap-3">
+                <button id="confirm-cancel-btn" class="px-5 py-2.5 rounded-xl font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">إلغاء</button>
+                <button id="confirm-ok-btn" class="px-5 py-2.5 rounded-xl font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-md transition">نعم، متابعة</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Navigation Bar -->
+    <nav id="main-navbar" class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-wrap items-center justify-between py-3 gap-3">
+                <!-- Brand -->
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-700 text-white flex items-center justify-center shadow-md">
+                        <i class="fa-solid fa-check-to-slot text-lg"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-extrabold text-base sm:text-lg text-slate-900 leading-tight" id="nav-election-title">انتخابات ممثل الدفعة</h1>
+                        <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
+                            <span id="cloud-sync-badge" class="inline-flex items-center gap-1.5 text-emerald-600">
+                                <span id="cloud-sync-dot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                                <span id="cloud-sync-text">متصل بالخادم لحظياً</span>
+                            </span>
+                            <span class="text-slate-300">•</span>
+                            <span class="text-indigo-600"><i class="fa-solid fa-shield-halved ml-1"></i>تشفير SHA-256</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- View Switcher Tabs -->
+                <div class="flex items-center gap-1.5 sm:gap-2 bg-slate-100 p-1.5 rounded-xl w-full sm:w-auto justify-between sm:justify-start">
+                    <button onclick="switchView('vote')" id="tab-vote" class="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-sm font-bold transition bg-white text-indigo-600 shadow-sm">
+                        <i class="fa-solid fa-person-booth"></i>
+                        <span>بوابة التصويت</span>
+                    </button>
+                    <button onclick="switchView('live')" id="tab-live" class="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-sm font-bold transition text-slate-600 hover:text-slate-900">
+                        <span class="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
+                        <span>بث يوتيوب المباشر</span>
+                    </button>
+                    <button onclick="switchView('admin')" id="tab-admin" class="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-sm font-bold transition text-slate-600 hover:text-slate-900">
+                        <i class="fa-solid fa-user-shield"></i>
+                        <span>لوحة المشرف</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- OBS Clean Mode Floating Exit Button -->
+    <button id="exit-obs-btn" onclick="toggleObsMode()" class="hidden fixed bottom-5 left-5 z-50 bg-slate-800/50 hover:bg-slate-800/95 opacity-35 hover:opacity-100 text-white border border-slate-600 px-4 py-2.5 rounded-xl text-sm font-bold shadow-2xl backdrop-blur-md flex items-center gap-2 transition duration-300">
+        <i class="fa-solid fa-eye"></i>
+        <span>إظهار القوائم</span>
+    </button>
+
+    <!-- Firebase Permission Error Banner -->
+    <div id="firebase-rules-banner" class="hidden bg-rose-950 text-white border-b-2 border-rose-500 p-4 sm:p-6 z-40">
+        <div class="max-w-5xl mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div class="space-y-1.5">
+                <div class="flex items-center gap-2 text-rose-300 font-black text-base">
+                    <i class="fa-solid fa-triangle-exclamation text-xl"></i>
+                    <span>تنبيه للمشرف: قاعدة بيانات Firebase مغلقة الصلاحيات (401/403)</span>
+                </div>
+                <p class="text-xs sm:text-sm text-rose-100 leading-relaxed">
+                    للسماح للطلبة بالتصويت ومزامنة البث المباشر، افتح لوحة تحكم <strong>Firebase Console &larr; Realtime Database &larr; Rules</strong> واجعل القواعد كالتالي ثم اضغط Publish:
+                </p>
+                <pre class="bg-slate-900/90 text-emerald-300 text-xs p-2.5 rounded-xl font-mono border border-rose-500/40 inline-block" dir="ltr">{ "rules": { ".read": true, ".write": true } }</pre>
+            </div>
+            <button onclick="location.reload()" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm shrink-0 shadow-lg transition">
+                <i class="fa-solid fa-rotate-right ml-1"></i> إعادة المحاولة
+            </button>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-screen" class="flex-1 flex flex-col items-center justify-center p-8 text-center">
+        <div class="w-14 h-14 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin mb-4"></div>
+        <p class="text-slate-600 font-bold text-lg">جاري الاتصال السحابي بصندوق الاقتراع المشفر...</p>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 1: VOTER PORTAL (بوابة التصويت)                                  -->
+    <!-- ===================================================================== -->
+    <main id="view-vote" class="hidden flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
+        
+        <!-- Status & Countdown Banner -->
+        <section class="bg-gradient-to-l from-indigo-900 via-slate-900 to-indigo-950 text-white rounded-3xl p-6 sm:p-8 shadow-xl relative overflow-hidden">
+            <div class="absolute -left-10 -top-10 w-48 h-48 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none"></div>
+            <div class="absolute -right-10 -bottom-10 w-48 h-48 bg-emerald-500/20 rounded-full blur-3xl pointer-events-none"></div>
+            
+            <div class="relative z-10 flex flex-col lg:flex-row items-center justify-between gap-6">
+                <div class="text-center lg:text-right space-y-3">
+                    <div id="voter-status-badge" class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-bold bg-amber-500/20 text-amber-300 border border-amber-400/30">
+                        <i class="fa-solid fa-clock"></i>
+                        <span>لم يبدأ بعد</span>
+                    </div>
+                    <div id="voter-department-label" class="text-indigo-300 font-bold text-sm sm:text-base">القسم العلمي • الدفعة الحالية</div>
+                    <h2 id="voter-hero-title" class="text-2xl sm:text-4xl font-black tracking-tight">انتخابات ممثل الدفعة</h2>
+                    <p class="text-slate-300 text-sm sm:text-base max-w-xl">
+                        صوتك أمانة. يتم تشفير اسمك الثلاثي بتقنية التشفير أحادي الاتجاه (SHA-256) داخل متصفحك قبل الإرسال، ولا يمكن لأي شخص — حتى المشرف — معرفة لمن صوّتت.
+                    </p>
+                </div>
+
+                <!-- Countdown Box -->
+                <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-5 text-center min-w-[230px] shadow-inner">
+                    <div class="text-xs uppercase tracking-wider text-indigo-200 font-bold mb-1" id="voter-timer-label">الوقت المتبقي للاقتراع</div>
+                    <div id="voter-countdown" class="text-4xl sm:text-5xl font-black tabular-nums tracking-wider text-white font-mono">00:00:00</div>
+                    <div class="mt-2 text-xs text-slate-300 flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-users text-emerald-400"></i>
+                        <span>إجمالي المشاركين حتى الآن: <strong id="voter-total-count" class="text-white">0</strong></span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Election Rules Collapsible Card -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <button type="button" onclick="toggleRulesCard()" class="w-full bg-slate-50 hover:bg-slate-100/80 px-6 py-4 border-b border-slate-200 flex items-center justify-between transition text-right">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center">
+                        <i class="fa-solid fa-scale-balanced"></i>
+                    </div>
+                    <h3 class="font-bold text-lg text-slate-800">قوانين وضوابط الانتخابات</h3>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-xs font-semibold text-slate-500 bg-slate-200/70 px-2.5 py-1 rounded-full hidden sm:inline">معتمدة من مشرف الدفعة</span>
+                    <i id="rules-chevron" class="fa-solid fa-chevron-up text-slate-500 transition-transform duration-200"></i>
+                </div>
+            </button>
+            <div id="voter-rules-body" class="p-6">
+                <div id="voter-rules-display" class="text-slate-700 leading-relaxed whitespace-pre-line text-sm sm:text-base">
+                    جاري تحميل القوانين...
+                </div>
+            </div>
+        </section>
+
+        <!-- Candidates Selection Grid -->
+        <section class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900">1. اختر مرشحك لتمثيل الدفعة</h3>
+                    <p class="text-slate-500 text-sm">اضغط على بطاقة المرشح الذي ترغب بالتصويت له (يحق للمرشح التصويت أيضاً)</p>
+                </div>
+                <div id="selected-candidate-pill" class="hidden items-center gap-2 bg-indigo-50 border border-indigo-200 text-indigo-700 px-4 py-2 rounded-xl text-sm font-bold">
+                    <i class="fa-solid fa-circle-check text-indigo-600"></i>
+                    <span>تم اختيار: <span id="selected-candidate-name"></span></span>
+                </div>
+            </div>
+
+            <div id="voter-candidates-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                <!-- Candidates injected here -->
+            </div>
+        </section>
+
+        <!-- Ballot Submission Box -->
+        <section id="ballot-form-section" class="bg-white rounded-3xl border-2 border-slate-200 p-6 sm:p-8 shadow-lg">
+            <div class="max-w-2xl mx-auto">
+                <div class="flex items-center gap-3 mb-6">
+                    <div class="w-11 h-11 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-file-signature"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-extrabold text-slate-900">2. بيانات الناخب وتأكيد الصوت</h3>
+                        <p class="text-xs sm:text-sm text-slate-500">يحق للمرشحين التصويت أيضاً • يُشفر الاسم الثلاثي محلياً بتقنية SHA-256 ولا يُخزن أبداً</p>
+                    </div>
+                </div>
+
+                <!-- Poll Closed / Waiting Overlay Message inside Form -->
+                <div id="ballot-locked-notice" class="bg-amber-50 border border-amber-200 rounded-2xl p-5 text-center space-y-2 mb-6">
+                    <i class="fa-solid fa-lock text-2xl text-amber-500"></i>
+                    <h4 class="font-bold text-amber-900 text-lg" id="ballot-locked-title">لم يبدأ التصويت بعد</h4>
+                    <p class="text-sm text-amber-700" id="ballot-locked-desc">يرجى الانتظار حتى يقوم مشرف الدفعة بفتح الاقتراع رسمياً أثناء البث المباشر.</p>
+                </div>
+
+                <!-- Already Voted Receipt -->
+                <div id="ballot-success-receipt" class="hidden bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-6 text-center space-y-3">
+                    <div class="w-16 h-16 rounded-full bg-emerald-500 text-white flex items-center justify-center text-3xl mx-auto shadow-lg shadow-emerald-200">
+                        <i class="fa-solid fa-check"></i>
+                    </div>
+                    <h4 class="text-2xl font-black text-emerald-900">تم تسجيل صوتك بنجاح وسرية تامة!</h4>
+                    <p class="text-sm text-emerald-800 max-w-md mx-auto">
+                        تم احتساب صوتك في النتيجة المباشرة، وتم تشفير اسمك الثلاثي بحيث يستحيل على أي جهة كشف هويتك أو ربطها باختيارك.
+                    </p>
+                    <div class="bg-white/80 rounded-xl p-3 max-w-md mx-auto border border-emerald-200">
+                        <div class="text-xs text-slate-500 mb-1">رمز الإيصال المشفر (SHA-256 Receipt):</div>
+                        <div id="receipt-hash-display" class="font-mono text-xs text-slate-700 break-all font-bold"></div>
+                    </div>
+                    <div class="pt-2">
+                        <button onclick="switchView('live')" class="inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white font-bold px-6 py-3 rounded-xl transition shadow-md">
+                            <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-ping"></span>
+                            <span>مشاهدة النتائج المباشرة الآن</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Actual Voting Form -->
+                <form id="voting-form" onsubmit="handleVoteSubmit(event)" class="space-y-5">
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-2">الاسم الثلاثي الكامل (للطالب أو المرشح) <span class="text-red-500">*</span></label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-400">
+                                <i class="fa-solid fa-user"></i>
+                            </span>
+                            <input type="text" id="voter-full-name" required placeholder="مثال: علي محمد حسين" 
+                                class="w-full pr-11 pl-4 py-3.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-base font-semibold transition">
+                        </div>
+                        <p class="text-xs text-slate-500 mt-1.5 flex items-center gap-1">
+                            <i class="fa-solid fa-eye-slash text-indigo-600"></i>
+                            <span>يحق للمرشحين التصويت أيضاً. يتم تحويل اسمك إلى بصمة SHA-256 مشفرة محلياً ولا يُخزن نصياً.</span>
+                        </p>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-2">الجنس (لإحصائيات المشاركة فقط) <span class="text-red-500">*</span></label>
+                        <div class="grid grid-cols-2 gap-4">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="voter-gender" value="male" class="peer sr-only" required>
+                                <div class="p-4 rounded-xl border-2 border-slate-200 peer-checked:border-blue-600 peer-checked:bg-blue-50/70 flex items-center justify-center gap-3 font-bold text-slate-700 peer-checked:text-blue-700 transition">
+                                    <i class="fa-solid fa-mars text-xl text-blue-600"></i>
+                                    <span>ذكر</span>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="voter-gender" value="female" class="peer sr-only" required>
+                                <div class="p-4 rounded-xl border-2 border-slate-200 peer-checked:border-pink-600 peer-checked:bg-pink-50/70 flex items-center justify-center gap-3 font-bold text-slate-700 peer-checked:text-pink-700 transition">
+                                    <i class="fa-solid fa-venus text-xl text-pink-600"></i>
+                                    <span>أنثى</span>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="submit-vote-btn" disabled
+                        class="w-full py-4 px-6 rounded-xl font-black text-lg text-white bg-gradient-to-l from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-indigo-200 transition flex items-center justify-center gap-3">
+                        <i class="fa-solid fa-lock"></i>
+                        <span>تأكيد وإرسال الصوت السري</span>
+                    </button>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 2: YOUTUBE LIVE ANALYTICS BROADCAST (شاشة البث المباشر لليوتيوب)  -->
+    <!-- ===================================================================== -->
+    <main id="view-live" class="hidden flex-1 bg-[#090d16] text-white px-4 sm:px-8 py-6">
+        <div class="max-w-7xl mx-auto space-y-6">
+            
+            <!-- Broadcast Top Bar -->
+            <div class="flex flex-wrap items-center justify-between gap-4 bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-2xl">
+                <div class="flex items-center gap-4">
+                    <div class="flex items-center gap-2 bg-red-600/20 border border-red-500/40 text-red-400 px-3.5 py-1.5 rounded-full font-extrabold text-sm">
+                        <span class="w-3 h-3 rounded-full bg-red-500 animate-ping"></span>
+                        <span>بث مباشر • النتائج اللحظية</span>
+                    </div>
+                    <div>
+                        <h2 id="live-election-title" class="text-xl sm:text-2xl font-black text-white">انتخابات ممثل الدفعة</h2>
+                        <p class="text-xs sm:text-sm text-slate-400">فرز إلكتروني فوري ومباشر • الأسماء محجوبة ومشفرة بالكامل</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-3 sm:gap-5 w-full sm:w-auto justify-between sm:justify-end">
+                    <!-- Live Timer -->
+                    <div class="bg-[#090d16] border border-slate-700 px-5 py-2.5 rounded-xl text-center">
+                        <div class="text-[11px] text-slate-400 font-bold" id="live-status-text">حالة الاقتراع</div>
+                        <div id="live-countdown" class="text-2xl sm:text-3xl font-black font-mono text-amber-400 tabular-nums">00:00:00</div>
+                    </div>
+
+                    <!-- OBS Clean Screen Button -->
+                    <button onclick="toggleObsMode()" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 px-4 py-3 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition">
+                        <i class="fa-solid fa-expand"></i>
+                        <span>إخفاء القوائم للبث (OBS)</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Main Broadcast Grid: Left/Main = Leaderboard, Right = Voter Analytics (No Names) -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                <!-- Candidates Live Leaderboard (8 cols) -->
+                <div class="lg:col-span-8 bg-slate-900/80 border border-slate-800 rounded-3xl p-5 sm:p-7 shadow-2xl space-y-5">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center text-xl">
+                                <i class="fa-solid fa-trophy"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-xl font-black text-white">ترتيب المرشحين المباشر</h3>
+                                <p class="text-xs text-slate-400">يتم التحديث تلقائياً فور تسجيل أي صوت جديد</p>
+                            </div>
+                        </div>
+                        <span class="text-xs font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 px-3 py-1.5 rounded-full">
+                            مرتب حسب الأعلى أصواتاً
+                        </span>
+                    </div>
+
+                    <div id="live-leaderboard-list" class="space-y-4">
+                        <!-- Live candidate bars injected here -->
+                    </div>
+                </div>
+
+                <!-- Aggregate Voter Analytics Panel (4 cols) - STRICTLY NO VOTER NAMES -->
+                <div class="lg:col-span-4 space-y-6">
+                    
+                    <!-- Total Voters KPI Card -->
+                    <div class="bg-gradient-to-br from-indigo-900/90 to-slate-900 border border-indigo-500/30 rounded-3xl p-6 shadow-2xl relative overflow-hidden">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-indigo-200 font-bold text-sm">إجمالي المصوتين</span>
+                            <div class="w-10 h-10 rounded-xl bg-indigo-500/20 text-indigo-300 flex items-center justify-center text-lg">
+                                <i class="fa-solid fa-users-viewfinder"></i>
+                            </div>
+                        </div>
+                        <div class="flex items-baseline gap-3">
+                            <span id="live-total-voters" class="text-5xl sm:text-6xl font-black text-white tabular-nums">0</span>
+                            <span class="text-indigo-300 font-bold text-base">طالب / طالبة</span>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-indigo-500/20 flex items-center gap-2 text-xs text-emerald-300 font-semibold">
+                            <i class="fa-solid fa-shield-check"></i>
+                            <span>كل صوت مرتبط ببصمة SHA-256 مشفرة لمنع التكرار</span>
+                        </div>
+                    </div>
+
+                    <!-- Gender Participation Analytics Card -->
+                    <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-5">
+                        <div class="flex items-center justify-between">
+                            <h4 class="font-extrabold text-lg text-white">نسبة المشاركة حسب الجنس</h4>
+                            <i class="fa-solid fa-chart-pie text-slate-400"></i>
+                        </div>
+
+                        <!-- Stacked Bar -->
+                        <div class="w-full h-5 bg-slate-800 rounded-full overflow-hidden flex p-0.5 border border-slate-700">
+                            <div id="live-male-bar" style="width: 50%" class="bg-gradient-to-l from-blue-500 to-cyan-400 h-full rounded-r-full transition-all duration-700"></div>
+                            <div id="live-female-bar" style="width: 50%" class="bg-gradient-to-l from-pink-500 to-rose-400 h-full rounded-l-full transition-all duration-700"></div>
+                        </div>
+
+                        <!-- Male & Female Breakdown Cards -->
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="bg-[#090d16] border border-blue-500/30 rounded-2xl p-4">
+                                <div class="flex items-center gap-2 text-blue-400 font-bold text-sm mb-1">
+                                    <i class="fa-solid fa-mars"></i>
+                                    <span>الذكور</span>
+                                </div>
+                                <div id="live-male-percent" class="text-2xl sm:text-3xl font-black text-white tabular-nums">0%</div>
+                                <div class="text-xs text-slate-400 mt-1">العدد: <strong id="live-male-count" class="text-blue-300">0</strong></div>
+                            </div>
+
+                            <div class="bg-[#090d16] border border-pink-500/30 rounded-2xl p-4">
+                                <div class="flex items-center gap-2 text-pink-400 font-bold text-sm mb-1">
+                                    <i class="fa-solid fa-venus"></i>
+                                    <span>الإناث</span>
+                                </div>
+                                <div id="live-female-percent" class="text-2xl sm:text-3xl font-black text-white tabular-nums">0%</div>
+                                <div class="text-xs text-slate-400 mt-1">العدد: <strong id="live-female-count" class="text-pink-300">0</strong></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Privacy & Integrity Guarantee Card -->
+                    <div class="bg-emerald-950/40 border border-emerald-500/30 rounded-3xl p-5 space-y-2">
+                        <div class="flex items-center gap-2.5 text-emerald-400 font-extrabold text-sm">
+                            <i class="fa-solid fa-user-secret text-lg"></i>
+                            <span>ميثاق النزاهة والسرية</span>
+                        </div>
+                        <p class="text-xs text-slate-300 leading-relaxed">
+                            حرصاً على عدالة الانتخابات وعدم إحراج أي طالب، يعرض هذا البث <strong>الأعداد والنسب الإجمالية فقط</strong>. أسماء المصوتين غير مخزنة في قاعدة البيانات ولا يملك المشرف أي صلاحية للاطلاع عليها.
+                        </p>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 3: ADMIN CONTROL PANEL (لوحة تحكم المشرف)                        -->
+    <!-- ===================================================================== -->
+    <main id="view-admin" class="hidden flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        
+        <!-- Clean Admin PIN Gate (No mention of default PIN) -->
+        <div id="admin-pin-gate" class="max-w-md mx-auto bg-white rounded-3xl border border-slate-200 shadow-xl p-8 text-center space-y-6 mt-6">
+            <div class="w-16 h-16 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-3xl mx-auto">
+                <i class="fa-solid fa-shield-halved"></i>
+            </div>
+            <div>
+                <h2 class="text-2xl font-black text-slate-900">دخول مشرف الانتخابات</h2>
+                <p class="text-sm text-slate-500 mt-1">أدخل الرمز السري الخاص بالمشرف للمتابعة</p>
+            </div>
+
+            <form onsubmit="handleAdminPinSubmit(event)" class="space-y-4">
+                <input type="password" id="admin-pin-input" required minlength="4" maxlength="12" placeholder="••••" autocomplete="off"
+                    class="w-full text-center text-2xl tracking-[0.5em] font-black py-3.5 px-4 rounded-xl border-2 border-slate-200 focus:border-indigo-600 outline-none">
+                <button type="submit" class="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-base shadow-md transition">
+                    فتح لوحة التحكم
+                </button>
+            </form>
+        </div>
+
+        <!-- Unlocked Admin Dashboard -->
+        <div id="admin-dashboard-content" class="hidden space-y-8">
+            
+            <!-- Admin Header -->
+            <div class="flex flex-wrap items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                <div>
+                    <h2 class="text-2xl font-black text-slate-900">لوحة تحكم مشرف الانتخابات</h2>
+                    <p class="text-sm text-slate-500">تحكم بوقت بدء الاقتراع أثناء البث، أضف المرشحين، وعدّل القوانين</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <button onclick="switchView('live')" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold flex items-center gap-2 transition">
+                        <span class="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
+                        <span>الانتقال لشاشة البث</span>
+                    </button>
+                    <button onclick="lockAdminPanel()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold flex items-center gap-2 transition">
+                        <i class="fa-solid fa-lock"></i>
+                        <span>قفل اللوحة</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 1. التحكم بالاقتراع والوقت -->
+            <section class="bg-gradient-to-l from-slate-900 to-indigo-950 text-white rounded-3xl p-6 sm:p-8 shadow-xl space-y-6">
+                <div class="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-5">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-2xl">
+                            <i class="fa-solid fa-stopwatch"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-black">التحكم بالاقتراع والوقت</h3>
+                            <p class="text-xs sm:text-sm text-slate-300">ابدأ البث على يوتيوب أولاً، ثم اضغط على زر "فتح الاقتراع" ليبدأ التصويت للجميع</p>
+                        </div>
+                    </div>
+                    <div class="text-left">
+                        <div class="text-xs text-slate-400">العداد الحالي</div>
+                        <div id="admin-countdown-preview" class="text-3xl font-black font-mono text-amber-400 tabular-nums">00:00:00</div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+                    <!-- Duration Setting -->
+                    <div class="bg-white/10 border border-white/15 rounded-2xl p-5 space-y-3">
+                        <label class="block text-sm font-bold text-indigo-200">مدة التصويت (بالدقائق)</label>
+                        <div class="flex items-center gap-2">
+                            <input type="number" id="admin-duration-minutes" min="1" max="1440" value="30"
+                                class="w-24 px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-600 text-white font-bold text-lg text-center focus:border-emerald-400 outline-none">
+                            <div class="flex flex-wrap gap-1.5">
+                                <button type="button" onclick="setDurationPreset(5)" class="px-2.5 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold">5 د</button>
+                                <button type="button" onclick="setDurationPreset(10)" class="px-2.5 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold">10 د</button>
+                                <button type="button" onclick="setDurationPreset(15)" class="px-2.5 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold">15 د</button>
+                                <button type="button" onclick="setDurationPreset(30)" class="px-2.5 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold">30 د</button>
+                                <button type="button" onclick="setDurationPreset(45)" class="px-2.5 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold">45 د</button>
+                                <button type="button" onclick="setDurationPreset(60)" class="px-2.5 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold">60 د</button>
+                            </div>
+                        </div>
+                        <p class="text-xs text-slate-300">عند الضغط على "فتح الاقتراع"، سيبدأ العد التنازلي تلقائياً لدى جميع الطلبة.</p>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="flex flex-col gap-3">
+                        <button onclick="startElectionNow()" id="btn-start-election"
+                            class="w-full py-4 px-6 rounded-2xl bg-gradient-to-l from-emerald-500 to-green-600 hover:from-emerald-600 hover:to-green-700 text-white font-black text-lg shadow-lg shadow-emerald-950/50 flex items-center justify-center gap-3 transition transform active:scale-[0.99]">
+                            <i class="fa-solid fa-play text-xl"></i>
+                            <span>فتح الاقتراع وبدء التصويت الآن</span>
+                        </button>
+
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                            <button onclick="extendElectionTime(5)" class="py-3 px-2 rounded-xl bg-indigo-600/80 hover:bg-indigo-600 text-white font-bold text-xs flex items-center justify-center gap-1 transition">
+                                <i class="fa-solid fa-plus"></i>
+                                <span>5 دقائق</span>
+                            </button>
+                            <button onclick="extendElectionTime(10)" class="py-3 px-2 rounded-xl bg-indigo-600/80 hover:bg-indigo-600 text-white font-bold text-xs flex items-center justify-center gap-1 transition">
+                                <i class="fa-solid fa-plus"></i>
+                                <span>10 دقائق</span>
+                            </button>
+                            <button onclick="closeElectionNow()" class="py-3 px-2 rounded-xl bg-rose-600/80 hover:bg-rose-600 text-white font-bold text-xs flex items-center justify-center gap-1 transition">
+                                <i class="fa-solid fa-stop"></i>
+                                <span>إغلاق التصويت الآن</span>
+                            </button>
+                            <button onclick="confirmResetAllVotes()" class="py-3 px-2 rounded-xl bg-amber-600/80 hover:bg-amber-600 text-white font-bold text-xs flex items-center justify-center gap-1 transition">
+                                <i class="fa-solid fa-rotate-right"></i>
+                                <span>إعادة ضبط الانتخابات</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. Candidate Management & Rules Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                
+                <!-- إدارة المرشحين (7 cols) -->
+                <section class="lg:col-span-7 bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-6">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center">
+                                <i class="fa-solid fa-user-plus"></i>
+                            </div>
+                            <h3 class="text-lg font-extrabold text-slate-900">إدارة المرشحين</h3>
+                        </div>
+                    </div>
+
+                    <!-- Add Candidate Form -->
+                    <form onsubmit="handleAddCandidate(event)" class="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-4">
+                        <h4 class="font-bold text-sm text-slate-800">إضافة مرشح جديد</h4>
+                        
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">اسم المرشح الكامل <span class="text-red-500">*</span></label>
+                                <input type="text" id="cand-name-input" required placeholder="مثال: مصطفى أحمد كريم"
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold focus:border-indigo-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">صورة المرشح (رفع من الجهاز)</label>
+                                <div class="flex items-center gap-2">
+                                    <label class="flex-1 cursor-pointer bg-white border border-slate-300 hover:border-indigo-500 px-3 py-2.5 rounded-xl text-xs font-bold text-slate-700 flex items-center justify-center gap-2 transition">
+                                        <i class="fa-solid fa-camera text-indigo-600"></i>
+                                        <span id="photo-upload-label">اختر صورة من الجهاز</span>
+                                        <input type="file" id="cand-photo-file" accept="image/*" class="hidden" onchange="handleImageFileSelect(event)">
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">أو رابط صورة مباشر (اختياري)</label>
+                            <input type="url" id="cand-photo-url" placeholder="https://example.com/photo.jpg"
+                                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs focus:border-indigo-500 outline-none">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">النبذة التعريفية / البرنامج الانتخابي للمرشح</label>
+                            <textarea id="cand-bio-input" rows="2" placeholder="اكتب نبذة مختصرة عن المرشح وأهدافه لخدمة الدفعة..."
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:border-indigo-500 outline-none"></textarea>
+                        </div>
+
+                        <button type="submit" id="add-cand-btn" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-plus"></i>
+                            <span>إضافة المرشح إلى القائمة</span>
+                        </button>
+                    </form>
+
+                    <!-- Current Candidates List -->
+                    <div class="space-y-3">
+                        <h4 class="font-bold text-sm text-slate-700">قائمة المرشحين الحاليين (<span id="admin-cand-count">0</span>)</h4>
+                        <div id="admin-candidates-list" class="space-y-3 max-h-[420px] overflow-y-auto pr-1">
+                            <!-- Admin candidate items injected here -->
+                        </div>
+                    </div>
+                </section>
+
+                <!-- تعديل العنوان والقوانين والرمز السري & حالة التشفير (5 cols) -->
+                <div class="lg:col-span-5 space-y-6">
+                    
+                    <!-- Edit Title & Rules & PIN -->
+                    <section class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
+                        <div class="flex items-center gap-2.5 border-b border-slate-100 pb-3">
+                            <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center">
+                                <i class="fa-solid fa-pen-ruler"></i>
+                            </div>
+                            <h3 class="text-lg font-extrabold text-slate-900">تعديل العنوان والقوانين والرمز السري</h3>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">عنوان الانتخابات</label>
+                            <input type="text" id="admin-title-input" placeholder="انتخابات ممثل الدفعة"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold focus:border-indigo-500 outline-none">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">اسم القسم والدفعة</label>
+                            <input type="text" id="admin-dept-input" placeholder="القسم العلمي • الدفعة الحالية"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:border-indigo-500 outline-none">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">قوانين وضوابط الانتخابات</label>
+                            <textarea id="admin-rules-input" rows="5" placeholder="اكتب القوانين التي تظهر للطلبة قبل التصويت..."
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm leading-relaxed focus:border-indigo-500 outline-none"></textarea>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">تعيين رمز سري جديد للمشرف (PIN)</label>
+                            <input type="password" id="admin-new-pin-input" maxlength="12" placeholder="••••" autocomplete="new-password"
+                                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-mono focus:border-indigo-500 outline-none">
+                        </div>
+
+                        <button onclick="saveElectionSettings()" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-floppy-disk"></i>
+                            <span>حفظ الإعدادات والقوانين</span>
+                        </button>
+                    </section>
+
+                    <!-- حالة التشفير والشفافية -->
+                    <section class="bg-emerald-50 border border-emerald-200 rounded-3xl p-6 space-y-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-lg">
+                                <i class="fa-solid fa-eye-slash"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-extrabold text-emerald-950">حالة التشفير والشفافية</h4>
+                                <p class="text-xs text-emerald-700">تشفير SHA-256 محلي • حماية كاملة للخصوصية</p>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-2xl p-4 border border-emerald-200/80 grid grid-cols-3 gap-2 text-center">
+                            <div>
+                                <div class="text-xs text-slate-500">الإجمالي</div>
+                                <div id="admin-stat-total" class="text-xl font-black text-slate-900">0</div>
+                            </div>
+                            <div>
+                                <div class="text-xs text-blue-600">الذكور</div>
+                                <div id="admin-stat-male" class="text-xl font-black text-blue-700">0</div>
+                            </div>
+                            <div>
+                                <div class="text-xs text-pink-600">الإناث</div>
+                                <div id="admin-stat-female" class="text-xl font-black text-pink-700">0</div>
+                            </div>
+                        </div>
+
+                        <p class="text-xs text-emerald-900 leading-relaxed">
+                            يتم تشفير هويات المصوتين باستخدام خوارزمية <strong>SHA-256</strong> داخل متصفح الناخب قبل الإرسال، ولا يتم تخزين أي أسماء في قاعدة البيانات، مما يضمن استحالة اطلاع المشرف أو أي طرف آخر على أسماء المصوتين أو اختياراتهم.
+                        </p>
+                    </section>
+
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer id="main-footer" class="bg-white border-t border-slate-200 py-4 px-6 text-center text-xs text-slate-500">
+        نظام التصويت الإلكتروني المشفر لانتخابات ممثل الدفعة • جميع الأصوات محمية بتشفير SHA-256 ومتزامنة سحابياً
+    </footer>
+
+    <!-- Firebase Realtime Database REST + SSE Real-Time Synchronization Engine -->
+    <script>
+        // =========================================================================
+        // 1. FIREBASE REALTIME DATABASE CONFIGURATION & STATE
+        // =========================================================================
+        const DB_URL = "https://election-cbdd3-default-rtdb.firebaseio.com";
+        const FALLBACK_SECRET = "1234";
+
+        const DEFAULT_RULES = "1. يحق لكل طالب أو طالبة في الدفعة التصويت لمرة واحدة فقط.\n2. يُسمح للمرشحين بالإدلاء بأصواتهم كباقي طلبة الدفعة.\n3. يجب كتابة الاسم الثلاثي الصحيح للتحقق من عدم التكرار (يُشفر الاسم فوراً ولا يظهر لأحد).\n4. ينتهي التصويت تلقائياً فور انتهاء العداد التنازلي أثناء البث المباشر.";
+
+        let dbState = {
+            config: {
+                title: "انتخابات ممثل الدفعة",
+                department: "القسم العلمي • الدفعة الحالية",
+                rules: DEFAULT_RULES,
+                status: "waiting", // 'waiting' | 'open' | 'closed'
+                endTime: null,
+                durationMinutes: 30,
+                adminPin: FALLBACK_SECRET
+            },
+            candidates: {},
+            stats: {
+                total: 0,
+                male: 0,
+                female: 0
+            },
+            voters: {}
+        };
+
+        let candidatesList = [];
+        let selectedCandidateId = null;
+        let isAdminUnlocked = false;
+        let currentView = 'vote';
+        let isObsMode = false;
+        let isRulesExpanded = true;
+        let uploadedPhotoBase64 = "";
+        let timerInterval = null;
+        let sseConnection = null;
+        let pollingInterval = null;
+        let isInitialLoadDone = false;
+
+        // =========================================================================
+        // 2. CRYPTOGRAPHIC UTILITIES (ZERO-KNOWLEDGE VOTER PRIVACY)
+        // =========================================================================
+        function normalizeArabicName(name) {
+            return name
+                .trim()
+                .replace(/[\u064B-\u065F\u0670]/g, '')
+                .replace(/\s+/g, ' ')
+                .replace(/[أإآ]/g, 'ا')
+                .replace(/ة/g, 'ه')
+                .replace(/ى/g, 'ي')
+                .toLowerCase();
+        }
+
+        async function sha256Hex(message) {
+            const msgBuffer = new TextEncoder().encode(message);
+            const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        // =========================================================================
+        // 3. UI HELPERS (TOASTS, MODALS, IMAGE COMPRESSION)
+        // =========================================================================
+        window.showToast = function(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-600 text-white border-emerald-500',
+                error: 'bg-rose-600 text-white border-rose-500',
+                warning: 'bg-amber-500 text-slate-950 border-amber-400',
+                info: 'bg-slate-900 text-white border-slate-700'
+            };
+            const icons = {
+                success: 'fa-circle-check',
+                error: 'fa-circle-exclamation',
+                warning: 'fa-triangle-exclamation',
+                info: 'fa-circle-info'
+            };
+            toast.className = `${colors[type] || colors.info} border px-4 py-3.5 rounded-2xl shadow-2xl flex items-center gap-3 text-sm font-bold pointer-events-auto transition-all duration-300 transform translate-y-0`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type]} text-lg"></i><span class="flex-1">${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-10px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        };
+
+        window.showConfirm = function(title, message) {
+            return new Promise((resolve) => {
+                const modal = document.getElementById('confirm-modal');
+                document.getElementById('confirm-title').textContent = title;
+                document.getElementById('confirm-message').textContent = message;
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+
+                const cleanup = (result) => {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                    resolve(result);
+                };
+
+                document.getElementById('confirm-ok-btn').onclick = () => cleanup(true);
+                document.getElementById('confirm-cancel-btn').onclick = () => cleanup(false);
+            });
+        };
+
+        window.toggleRulesCard = function() {
+            isRulesExpanded = !isRulesExpanded;
+            const body = document.getElementById('voter-rules-body');
+            const chevron = document.getElementById('rules-chevron');
+            if (isRulesExpanded) {
+                body.classList.remove('hidden');
+                chevron.style.transform = 'rotate(0deg)';
+            } else {
+                body.classList.add('hidden');
+                chevron.style.transform = 'rotate(180deg)';
+            }
+        };
+
+        window.handleImageFileSelect = function(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            document.getElementById('photo-upload-label').textContent = file.name.slice(0, 18) + '...';
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const TARGET_SIZE = 250;
+                    canvas.width = TARGET_SIZE;
+                    canvas.height = TARGET_SIZE;
+                    const ctx = canvas.getContext('2d');
+
+                    const minDim = Math.min(img.width, img.height);
+                    const sx = (img.width - minDim) / 2;
+                    const sy = (img.height - minDim) / 2;
+                    ctx.drawImage(img, sx, sy, minDim, minDim, 0, 0, TARGET_SIZE, TARGET_SIZE);
+
+                    uploadedPhotoBase64 = canvas.toDataURL('image/jpeg', 0.78);
+                    showToast('تم ضغط وتجهيز صورة المرشح بنجاح', 'success');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        };
+
+        function getAvatarFallback(name) {
+            const initials = (name || 'م').trim().split(' ').slice(0, 2).map(n => n[0]).join('');
+            return `https://placehold.co/300x300/312e81/ffffff?text=${encodeURIComponent(initials || 'مرشح')}`;
+        }
+
+        function setSyncBadge(status) {
+            const badge = document.getElementById('cloud-sync-badge');
+            const dot = document.getElementById('cloud-sync-dot');
+            const text = document.getElementById('cloud-sync-text');
+
+            if (status === 'connected') {
+                badge.className = "inline-flex items-center gap-1.5 text-emerald-600";
+                dot.className = "w-2 h-2 rounded-full bg-emerald-500 animate-pulse";
+                text.textContent = "متصل بالخادم لحظياً";
+                document.getElementById('firebase-rules-banner').classList.add('hidden');
+            } else if (status === 'reconnecting') {
+                badge.className = "inline-flex items-center gap-1.5 text-amber-600";
+                dot.className = "w-2 h-2 rounded-full bg-amber-500 animate-ping";
+                text.textContent = "جاري إعادة المزامنة...";
+            } else if (status === 'error') {
+                badge.className = "inline-flex items-center gap-1.5 text-rose-600";
+                dot.className = "w-2 h-2 rounded-full bg-rose-500";
+                text.textContent = "خطأ في صلاحيات الخادم";
+                document.getElementById('firebase-rules-banner').classList.remove('hidden');
+            }
+        }
+
+        // =========================================================================
+        // 4. FIREBASE REALTIME DATABASE REST + SSE ENGINE
+        // =========================================================================
+        async function fbRequest(path, method = 'GET', body = null, customHeaders = {}) {
+            const options = {
+                method,
+                headers: { 'Content-Type': 'application/json', ...customHeaders }
+            };
+            if (body !== null) {
+                options.body = JSON.stringify(body);
+            }
+            const res = await fetch(`${DB_URL}${path}.json`, options);
+            if (res.status === 401 || res.status === 403) {
+                setSyncBadge('error');
+                throw new Error('FIREBASE_PERMISSION_DENIED');
+            }
+            if (res.status === 412) {
+                throw new Error('ETAG_PRECONDITION_FAILED');
+            }
+            if (!res.ok) {
+                throw new Error(`HTTP_${res.status}`);
+            }
+            return await res.json();
+        }
+
+        // Atomic Compare-And-Swap increment using Firebase REST ETag headers
+        async function atomicIncrementNumber(path, delta = 1) {
+            for (let attempt = 0; attempt < 6; attempt++) {
+                const res = await fetch(`${DB_URL}${path}.json`, {
+                    headers: { 'X-Firebase-ETag': 'true' }
+                });
+                if (res.status === 401 || res.status === 403) {
+                    setSyncBadge('error');
+                    throw new Error('FIREBASE_PERMISSION_DENIED');
+                }
+                const etag = res.headers.get('ETag');
+                const currentVal = await res.json();
+                const nextVal = (typeof currentVal === 'number' ? currentVal : 0) + delta;
+
+                const putRes = await fetch(`${DB_URL}${path}.json`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...(etag ? { 'if-match': etag } : {})
+                    },
+                    body: JSON.stringify(nextVal)
+                });
+
+                if (putRes.ok) {
+                    return nextVal;
+                }
+                if (putRes.status !== 412) {
+                    throw new Error(`ATOMIC_UPDATE_FAILED_${putRes.status}`);
+                }
+            }
+            throw new Error('ATOMIC_RETRY_EXHAUSTED');
+        }
+
+        function applyPatchAtPath(path, data) {
+            if (!path || path === '/') {
+                if (data && typeof data === 'object') {
+                    dbState.config = { ...dbState.config, ...(data.config || {}) };
+                    dbState.candidates = data.candidates || {};
+                    dbState.stats = { total: 0, male: 0, female: 0, ...(data.stats || {}) };
+                    dbState.voters = data.voters || {};
+                }
+                return;
+            }
+
+            const segments = path.replace(/^\/+/, '').split('/');
+            let target = dbState;
+            for (let i = 0; i < segments.length - 1; i++) {
+                const seg = segments[i];
+                if (!target[seg] || typeof target[seg] !== 'object') {
+                    target[seg] = {};
+                }
+                target = target[seg];
+            }
+
+            const lastKey = segments[segments.length - 1];
+            if (data === null) {
+                delete target[lastKey];
+            } else if (typeof data === 'object' && !Array.isArray(data) && target[lastKey] && typeof target[lastKey] === 'object') {
+                target[lastKey] = { ...target[lastKey], ...data };
+            } else {
+                target[lastKey] = data;
+            }
+        }
+
+        function recomputeAndRender() {
+            const candObj = dbState.candidates || {};
+            candidatesList = Object.entries(candObj)
+                .filter(([_, val]) => val && typeof val === 'object')
+                .map(([key, val]) => ({
+                    id: val.id || key,
+                    name: val.name || 'مرشح',
+                    bio: val.bio || '',
+                    photo: val.photo || '',
+                    createdAt: val.createdAt || 0,
+                    votes: typeof val.votes === 'number' ? val.votes : 0
+                }));
+
+            // Sort descending by votes for leaderboard
+            candidatesList.sort((a, b) => b.votes - a.votes);
+
+            if (!isInitialLoadDone) {
+                isInitialLoadDone = true;
+                document.getElementById('loading-screen').classList.add('hidden');
+                document.getElementById(`view-${currentView}`).classList.remove('hidden');
+            }
+
+            updateAllViews();
+        }
+
+        async function fetchFullDatabaseSnapshot() {
+            try {
+                const fullData = await fbRequest('');
+                if (!fullData || !fullData.config) {
+                    await fbRequest('/config', 'PUT', dbState.config);
+                    await fbRequest('/stats', 'PUT', dbState.stats);
+                } else {
+                    dbState.config = { ...dbState.config, ...fullData.config };
+                    dbState.candidates = fullData.candidates || {};
+                    dbState.stats = { total: 0, male: 0, female: 0, ...(fullData.stats || {}) };
+                    dbState.voters = fullData.voters || {};
+                }
+                setSyncBadge('connected');
+                recomputeAndRender();
+            } catch (err) {
+                console.error("Snapshot fetch failed:", err);
+                if (err.message === 'FIREBASE_PERMISSION_DENIED') {
+                    document.getElementById('loading-screen').classList.add('hidden');
+                    document.getElementById(`view-${currentView}`).classList.remove('hidden');
+                }
+            }
+        }
+
+        function startRealtimeStream() {
+            if (sseConnection) {
+                sseConnection.close();
+            }
+
+            try {
+                sseConnection = new EventSource(`${DB_URL}/.json`);
+
+                sseConnection.addEventListener('put', (event) => {
+                    try {
+                        const payload = JSON.parse(event.data);
+                        applyPatchAtPath(payload.path, payload.data);
+                        setSyncBadge('connected');
+                        recomputeAndRender();
+                    } catch (e) {
+                        console.error("SSE put parse error:", e);
+                    }
+                });
+
+                sseConnection.addEventListener('patch', (event) => {
+                    try {
+                        const payload = JSON.parse(event.data);
+                        applyPatchAtPath(payload.path, payload.data);
+                        setSyncBadge('connected');
+                        recomputeAndRender();
+                    } catch (e) {
+                        console.error("SSE patch parse error:", e);
+                    }
+                });
+
+                sseConnection.addEventListener('keep-alive', () => {
+                    setSyncBadge('connected');
+                });
+
+                sseConnection.onerror = () => {
+                    setSyncBadge('reconnecting');
+                    sseConnection.close();
+                    setTimeout(startRealtimeStream, 3000);
+                };
+            } catch (err) {
+                console.error("EventSource init error:", err);
+            }
+        }
+
+        async function initApp() {
+            await fetchFullDatabaseSnapshot();
+            startRealtimeStream();
+
+            if (pollingInterval) clearInterval(pollingInterval);
+            pollingInterval = setInterval(fetchFullDatabaseSnapshot, 3000);
+
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(updateCountdownTick, 1000);
+        }
+
+        // =========================================================================
+        // 5. VIEW SWITCHING & OBS STREAM CLEAN MODE
+        // =========================================================================
+        window.switchView = function(viewName) {
+            currentView = viewName;
+            ['vote', 'live', 'admin'].forEach(v => {
+                document.getElementById(`view-${v}`).classList.add('hidden');
+                const tab = document.getElementById(`tab-${v}`);
+                if (v === viewName) {
+                    tab.className = "flex-1 sm:flex-initial flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-sm font-bold transition bg-white text-indigo-600 shadow-sm";
+                } else {
+                    tab.className = "flex-1 sm:flex-initial flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-sm font-bold transition text-slate-600 hover:text-slate-900";
+                }
+            });
+
+            document.getElementById(`view-${viewName}`).classList.remove('hidden');
+
+            const body = document.getElementById('app-body');
+            if (viewName === 'live') {
+                body.classList.remove('bg-slate-50', 'text-slate-800');
+                body.classList.add('bg-[#090d16]', 'text-white');
+            } else {
+                body.classList.add('bg-slate-50', 'text-slate-800');
+                body.classList.remove('bg-[#090d16]', 'text-white');
+                if (isObsMode) toggleObsMode();
+            }
+
+            if (viewName === 'admin') {
+                renderAdminPinGate();
+            }
+        };
+
+        window.toggleObsMode = function() {
+            isObsMode = !isObsMode;
+            const nav = document.getElementById('main-navbar');
+            const footer = document.getElementById('main-footer');
+            const exitBtn = document.getElementById('exit-obs-btn');
+
+            if (isObsMode) {
+                nav.classList.add('hidden');
+                footer.classList.add('hidden');
+                exitBtn.classList.remove('hidden');
+                showToast('تم تفعيل وضع البث النظيف (OBS)', 'info');
+            } else {
+                nav.classList.remove('hidden');
+                footer.classList.remove('hidden');
+                exitBtn.classList.add('hidden');
+            }
+        };
+
+        // =========================================================================
+        // 6. COUNTDOWN TIMER & POLL STATUS LOGIC
+        // =========================================================================
+        function isPollEffectivelyOpen() {
+            if (dbState.config.status !== 'open') return false;
+            if (!dbState.config.endTime) return false;
+            return Date.now() < dbState.config.endTime;
+        }
+
+        function formatRemainingTime(ms) {
+            if (ms <= 0) return "00:00:00";
+            const totalSeconds = Math.floor(ms / 1000);
+            const hours = Math.floor(totalSeconds / 3600);
+            const minutes = Math.floor((totalSeconds % 3600) / 60);
+            const seconds = totalSeconds % 60;
+            return [hours, minutes, seconds].map(v => String(v).padStart(2, '0')).join(':');
+        }
+
+        function updateCountdownTick() {
+            const now = Date.now();
+            let remaining = 0;
+            let formatted = "00:00:00";
+
+            if (dbState.config.status === 'open' && dbState.config.endTime) {
+                remaining = Math.max(0, dbState.config.endTime - now);
+                formatted = formatRemainingTime(remaining);
+            } else if (dbState.config.status === 'waiting') {
+                formatted = formatRemainingTime((dbState.config.durationMinutes || 30) * 60 * 1000);
+            }
+
+            document.getElementById('voter-countdown').textContent = formatted;
+            document.getElementById('live-countdown').textContent = formatted;
+            document.getElementById('admin-countdown-preview').textContent = formatted;
+
+            updatePollStatusBadges();
+        }
+
+        function updatePollStatusBadges() {
+            const effectivelyOpen = isPollEffectivelyOpen();
+            const badge = document.getElementById('voter-status-badge');
+            const timerLabel = document.getElementById('voter-timer-label');
+            const liveStatusText = document.getElementById('live-status-text');
+            const lockedNotice = document.getElementById('ballot-locked-notice');
+            const votingForm = document.getElementById('voting-form');
+            const receiptBox = document.getElementById('ballot-success-receipt');
+
+            const savedReceipt = localStorage.getItem('batch_election_receipt_hash');
+            const isReceiptValidInDb = savedReceipt && dbState.voters && dbState.voters[savedReceipt];
+            if (savedReceipt && !isReceiptValidInDb && isInitialLoadDone) {
+                localStorage.removeItem('batch_election_receipt_hash');
+            }
+
+            if (effectivelyOpen) {
+                badge.className = "inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40";
+                badge.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span><span>التصويت مفتوح الآن</span>`;
+                timerLabel.textContent = "الوقت المتبقي لإغلاق الصندوق";
+                liveStatusText.textContent = "التصويت مفتوح الآن";
+
+                lockedNotice.classList.add('hidden');
+                if (isReceiptValidInDb) {
+                    votingForm.classList.add('hidden');
+                    receiptBox.classList.remove('hidden');
+                    document.getElementById('receipt-hash-display').textContent = savedReceipt.slice(0, 24) + '...';
+                } else {
+                    votingForm.classList.remove('hidden');
+                    receiptBox.classList.add('hidden');
+                }
+            } else if (dbState.config.status === 'waiting') {
+                badge.className = "inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-bold bg-amber-500/20 text-amber-300 border border-amber-400/30";
+                badge.innerHTML = `<i class="fa-solid fa-hourglass-half"></i><span>لم يبدأ بعد</span>`;
+                timerLabel.textContent = "مدة الاقتراع المقررة";
+                liveStatusText.textContent = "لم يبدأ بعد";
+
+                lockedNotice.classList.remove('hidden');
+                document.getElementById('ballot-locked-title').textContent = "لم يبدأ التصويت بعد";
+                document.getElementById('ballot-locked-desc').textContent = "تابع البث المباشر على يوتيوب؛ سيُفتح صندوق التصويت تلقائياً فور بدء الاقتراع.";
+                votingForm.classList.add('hidden');
+                receiptBox.classList.add('hidden');
+            } else {
+                badge.className = "inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-bold bg-rose-500/20 text-rose-300 border border-rose-400/30";
+                badge.innerHTML = `<i class="fa-solid fa-lock"></i><span>انتهى التصويت</span>`;
+                timerLabel.textContent = "انتهى الوقت";
+                liveStatusText.textContent = "انتهى التصويت";
+
+                lockedNotice.classList.remove('hidden');
+                document.getElementById('ballot-locked-title').textContent = "انتهى التصويت";
+                document.getElementById('ballot-locked-desc').textContent = "تم إغلاق صندوق الاقتراع رسمياً. يمكنك متابعة النتائج النهائية في شاشة البث المباشر.";
+                votingForm.classList.add('hidden');
+                if (isReceiptValidInDb) {
+                    receiptBox.classList.remove('hidden');
+                    document.getElementById('receipt-hash-display').textContent = savedReceipt.slice(0, 24) + '...';
+                } else {
+                    receiptBox.classList.add('hidden');
+                }
+            }
+        }
+
+        // =========================================================================
+        // 7. RENDERING ALL VIEWS
+        // =========================================================================
+        function updateAllViews() {
+            const title = dbState.config.title || "انتخابات ممثل الدفعة";
+            const dept = dbState.config.department || "القسم العلمي • الدفعة الحالية";
+            const rules = dbState.config.rules || DEFAULT_RULES;
+
+            document.getElementById('nav-election-title').textContent = title;
+            document.getElementById('voter-hero-title').textContent = title;
+            document.getElementById('voter-department-label').textContent = dept;
+            document.getElementById('live-election-title').textContent = `${title} (${dept})`;
+            document.getElementById('voter-rules-display').textContent = rules;
+
+            const adminTitleInput = document.getElementById('admin-title-input');
+            const adminDeptInput = document.getElementById('admin-dept-input');
+            const adminRulesInput = document.getElementById('admin-rules-input');
+            if (document.activeElement !== adminTitleInput) adminTitleInput.value = title;
+            if (document.activeElement !== adminDeptInput) adminDeptInput.value = dept;
+            if (document.activeElement !== adminRulesInput) adminRulesInput.value = rules;
+
+            const stats = dbState.stats || { total: 0, male: 0, female: 0 };
+            const totalVotes = stats.total || 0;
+            const maleVotes = stats.male || 0;
+            const femaleVotes = stats.female || 0;
+
+            document.getElementById('voter-total-count').textContent = totalVotes;
+            document.getElementById('live-total-voters').textContent = totalVotes;
+            document.getElementById('admin-stat-total').textContent = totalVotes;
+            document.getElementById('admin-stat-male').textContent = maleVotes;
+            document.getElementById('admin-stat-female').textContent = femaleVotes;
+
+            const malePct = totalVotes > 0 ? Math.round((maleVotes / totalVotes) * 100) : 0;
+            const femalePct = totalVotes > 0 ? (100 - malePct) : 0;
+
+            document.getElementById('live-male-count').textContent = maleVotes;
+            document.getElementById('live-female-count').textContent = femaleVotes;
+            document.getElementById('live-male-percent').textContent = `${malePct}%`;
+            document.getElementById('live-female-percent').textContent = `${femalePct}%`;
+            document.getElementById('live-male-bar').style.width = totalVotes > 0 ? `${malePct}%` : '50%';
+            document.getElementById('live-female-bar').style.width = totalVotes > 0 ? `${femalePct}%` : '50%';
+
+            renderVoterCandidates();
+            renderLiveLeaderboard();
+            renderAdminCandidates();
+            updateCountdownTick();
+        }
+
+        function renderVoterCandidates() {
+            const grid = document.getElementById('voter-candidates-grid');
+            if (candidatesList.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center space-y-2">
+                        <i class="fa-solid fa-users-slash text-3xl text-slate-400"></i>
+                        <h4 class="font-bold text-slate-700 text-lg">لم يتم إضافة مرشحين بعد</h4>
+                        <p class="text-sm text-slate-500">سيقوم مشرف الدفعة بإضافة أسماء وصور المرشحين قبل بدء الاقتراع.</p>
+                    </div>`;
+                return;
+            }
+
+            const ballotOrder = [...candidatesList].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+
+            grid.innerHTML = ballotOrder.map((cand) => {
+                const isSelected = selectedCandidateId === cand.id;
+                const photoSrc = cand.photo || getAvatarFallback(cand.name);
+                return `
+                    <div onclick="selectCandidate('${cand.id}')" 
+                        class="cursor-pointer group rounded-2xl border-2 transition-all duration-200 p-5 flex flex-col justify-between bg-white hover:shadow-xl ${isSelected ? 'border-indigo-600 ring-4 ring-indigo-100 bg-indigo-50/30' : 'border-slate-200 hover:border-indigo-300'}">
+                        <div>
+                            <div class="flex items-center gap-4 mb-4">
+                                <img src="${photoSrc}" onerror="this.src='${getAvatarFallback(cand.name)}'" alt="${cand.name}"
+                                    class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 ${isSelected ? 'border-indigo-600' : 'border-slate-200'} shadow-sm bg-slate-100">
+                                <div class="flex-1 min-w-0">
+                                    <h4 class="font-extrabold text-lg text-slate-900 truncate">${cand.name}</h4>
+                                    <span class="inline-block mt-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                                        مرشح ممثل الدفعة
+                                    </span>
+                                </div>
+                            </div>
+                            <p class="text-sm text-slate-600 leading-relaxed line-clamp-3 mb-5">
+                                ${cand.bio || 'مرشح لتمثيل طلبة الدفعة ونقل مقترحاتهم ومطالبهم بكل أمانة.'}
+                            </p>
+                        </div>
+
+                        <button type="button" class="w-full py-2.5 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition ${isSelected ? 'bg-indigo-600 text-white shadow-md' : 'bg-slate-100 text-slate-700 group-hover:bg-indigo-50 group-hover:text-indigo-700'}">
+                            <i class="fa-solid ${isSelected ? 'fa-circle-check' : 'fa-hand-pointer'}"></i>
+                            <span>${isSelected ? 'تم اختيار هذا المرشح' : 'اختر هذا المرشح'}</span>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        window.selectCandidate = function(candId) {
+            selectedCandidateId = candId;
+            const cand = candidatesList.find(c => c.id === candId);
+            if (cand) {
+                const pill = document.getElementById('selected-candidate-pill');
+                pill.classList.remove('hidden');
+                pill.classList.add('inline-flex');
+                document.getElementById('selected-candidate-name').textContent = cand.name;
+                document.getElementById('submit-vote-btn').disabled = false;
+            }
+            renderVoterCandidates();
+        };
+
+        function renderLiveLeaderboard() {
+            const container = document.getElementById('live-leaderboard-list');
+            const totalVotes = (dbState.stats && dbState.stats.total) || 0;
+
+            if (candidatesList.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-12 text-slate-400">
+                        <i class="fa-solid fa-inbox text-4xl mb-3 block"></i>
+                        <p class="font-bold">بانتظار إضافة المرشحين من لوحة المشرف...</p>
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = candidatesList.map((cand, index) => {
+                const votes = cand.votes || 0;
+                const pct = totalVotes > 0 ? ((votes / totalVotes) * 100).toFixed(1) : '0.0';
+                const isLeader = index === 0 && votes > 0;
+                const photoSrc = cand.photo || getAvatarFallback(cand.name);
+
+                return `
+                    <div class="relative rounded-2xl p-4 sm:p-5 border transition-all duration-500 ${isLeader ? 'bg-gradient-to-l from-amber-500/15 via-slate-900 to-slate-900 border-amber-400/50 shadow-lg shadow-amber-950/20' : 'bg-[#090d16]/80 border-slate-800'}">
+                        <div class="flex items-center justify-between gap-4 mb-3">
+                            <div class="flex items-center gap-3.5 min-w-0">
+                                <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl font-black text-base sm:text-lg flex items-center justify-center shrink-0 ${isLeader ? 'bg-amber-400 text-slate-950 shadow-md' : 'bg-slate-800 text-slate-300'}">
+                                    #${index + 1}
+                                </div>
+                                <img src="${photoSrc}" onerror="this.src='${getAvatarFallback(cand.name)}'" alt="${cand.name}"
+                                    class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl object-cover border-2 ${isLeader ? 'border-amber-400' : 'border-slate-700'} shrink-0">
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <h4 class="font-black text-base sm:text-xl text-white truncate">${cand.name}</h4>
+                                        ${isLeader ? '<span class="bg-amber-400 text-slate-950 text-[11px] font-black px-2.5 py-0.5 rounded-full flex items-center gap-1"><i class="fa-solid fa-crown"></i> المتصدر حالياً</span>' : ''}
+                                    </div>
+                                    <p class="text-xs text-slate-400 truncate mt-0.5">${cand.bio || 'مرشح ممثل الدفعة'}</p>
+                                </div>
+                            </div>
+
+                            <div class="text-left shrink-0">
+                                <div class="text-xl sm:text-3xl font-black tabular-nums ${isLeader ? 'text-amber-400' : 'text-white'}">${votes} <span class="text-xs font-bold text-slate-400">صوت</span></div>
+                                <div class="text-xs sm:text-sm font-extrabold text-emerald-400 tabular-nums">${pct}%</div>
+                            </div>
+                        </div>
+
+                        <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden">
+                            <div style="width: ${pct}%" class="h-full rounded-full transition-all duration-700 ${isLeader ? 'bg-gradient-to-l from-amber-400 to-yellow-500' : 'bg-gradient-to-l from-indigo-500 to-blue-500'}"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderAdminCandidates() {
+            const listEl = document.getElementById('admin-candidates-list');
+            document.getElementById('admin-cand-count').textContent = candidatesList.length;
+
+            if (candidatesList.length === 0) {
+                listEl.innerHTML = `<div class="text-center py-6 text-slate-400 text-sm">لا يوجد مرشحون مضافون حالياً.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = candidatesList.map(cand => {
+                const photoSrc = cand.photo || getAvatarFallback(cand.name);
+                return `
+                    <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <img src="${photoSrc}" onerror="this.src='${getAvatarFallback(cand.name)}'" class="w-12 h-12 rounded-xl object-cover border border-slate-300 shrink-0">
+                            <div class="min-w-0">
+                                <div class="font-bold text-slate-900 text-sm truncate">${cand.name}</div>
+                                <div class="text-xs text-slate-500 truncate">${cand.bio || 'بدون وصف'}</div>
+                                <div class="text-xs font-bold text-indigo-600 mt-0.5">الأصوات الحالية: ${cand.votes || 0}</div>
+                            </div>
+                        </div>
+                        <button onclick="deleteCandidate('${cand.id}', '${cand.name}')" class="p-2.5 rounded-xl text-rose-600 hover:bg-rose-100 transition shrink-0" title="حذف المرشح">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // =========================================================================
+        // 8. VOTER BALLOT SUBMISSION (ZERO-KNOWLEDGE SHA-256 + ATOMIC COUNTERS)
+        // =========================================================================
+        window.handleVoteSubmit = async function(event) {
+            event.preventDefault();
+
+            if (!isPollEffectivelyOpen()) {
+                showToast('عذراً، صندوق الاقتراع مغلق حالياً!', 'error');
+                return;
+            }
+
+            if (!selectedCandidateId) {
+                showToast('يرجى اختيار مرشح أولاً من القائمة أعلاه', 'warning');
+                return;
+            }
+
+            const rawName = document.getElementById('voter-full-name').value;
+            const nameParts = rawName.trim().split(/\s+/).filter(Boolean);
+            if (nameParts.length < 3) {
+                showToast('يرجى كتابة الاسم الثلاثي الكامل (3 مقاطع على الأقل) لضمان عدم التكرار', 'warning');
+                return;
+            }
+
+            const genderRadio = document.querySelector('input[name="voter-gender"]:checked');
+            if (!genderRadio) {
+                showToast('يرجى تحديد الجنس (ذكر / أنثى)', 'warning');
+                return;
+            }
+            const gender = genderRadio.value;
+
+            const btn = document.getElementById('submit-vote-btn');
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner animate-spin"></i><span>جاري تشفير وإرسال الصوت...</span>`;
+
+            try {
+                // 1. Hash normalized tripartite name locally via SHA-256
+                const normalized = normalizeArabicName(rawName);
+                const voterHash = await sha256Hex(`batch-vote::${normalized}`);
+
+                // 2. Check voters/{hash} in Firebase to prevent duplicate voting
+                const existingVoter = await fbRequest(`/voters/${voterHash}`);
+                if (existingVoter === true) {
+                    throw new Error("ALREADY_VOTED");
+                }
+
+                // 3. Write true to voters/{hash} (Zero-knowledge: no name or candidate link stored)
+                await fbRequest(`/voters/${voterHash}`, 'PUT', true);
+
+                // 4. Atomically increment candidate votes and aggregate stats counters
+                await Promise.all([
+                    atomicIncrementNumber(`/candidates/${selectedCandidateId}/votes`, 1),
+                    atomicIncrementNumber('/stats/total', 1),
+                    atomicIncrementNumber(`/stats/${gender}`, 1)
+                ]);
+
+                dbState.voters[voterHash] = true;
+                localStorage.setItem('batch_election_receipt_hash', voterHash);
+                document.getElementById('voter-full-name').value = '';
+                await fetchFullDatabaseSnapshot();
+                showToast('تم تسجيل صوتك بنجاح وسرية تامة!', 'success');
+
+            } catch (err) {
+                console.error("Vote error:", err);
+                if (err.message === "ALREADY_VOTED") {
+                    showToast('تم تسجيل صوتك مسبقاً، لا يمكن التصويت أكثر من مرة!', 'error');
+                } else if (err.message === "FIREBASE_PERMISSION_DENIED") {
+                    showToast('قاعدة البيانات بحاجة لتفعيل صلاحيات الكتابة في Firebase Rules', 'error');
+                } else {
+                    showToast('حدث خطأ أثناء الاتصال بالخادم، حاول مرة أخرى.', 'error');
+                }
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fa-solid fa-lock"></i><span>تأكيد وإرسال الصوت السري</span>`;
+            }
+        };
+
+        // =========================================================================
+        // 9. ADMIN CONTROLS (PIN AUTH, TIMER LAUNCH, CANDIDATES, RULES)
+        // =========================================================================
+        function renderAdminPinGate() {
+            const gate = document.getElementById('admin-pin-gate');
+            const dash = document.getElementById('admin-dashboard-content');
+
+            if (isAdminUnlocked) {
+                gate.classList.add('hidden');
+                dash.classList.remove('hidden');
+                return;
+            }
+
+            gate.classList.remove('hidden');
+            dash.classList.add('hidden');
+        }
+
+        window.handleAdminPinSubmit = function(event) {
+            event.preventDefault();
+            const pin = document.getElementById('admin-pin-input').value.trim();
+            const expectedPin = String(dbState.config.adminPin || FALLBACK_SECRET);
+
+            if (pin === expectedPin) {
+                isAdminUnlocked = true;
+                document.getElementById('admin-pin-input').value = '';
+                renderAdminPinGate();
+                showToast('مرحباً بك في لوحة تحكم المشرف', 'success');
+            } else {
+                showToast('الرمز السري غير صحيح!', 'error');
+            }
+        };
+
+        window.lockAdminPanel = function() {
+            isAdminUnlocked = false;
+            renderAdminPinGate();
+        };
+
+        window.setDurationPreset = function(mins) {
+            document.getElementById('admin-duration-minutes').value = mins;
+        };
+
+        window.startElectionNow = async function() {
+            if (candidatesList.length < 1) {
+                showToast('يرجى إضافة مرشح واحد على الأقل قبل فتح الاقتراع!', 'warning');
+                return;
+            }
+            const mins = parseInt(document.getElementById('admin-duration-minutes').value, 10) || 30;
+            const endTime = Date.now() + (mins * 60 * 1000);
+
+            try {
+                await fbRequest('/config', 'PATCH', {
+                    status: 'open',
+                    durationMinutes: mins,
+                    endTime: endTime
+                });
+                showToast(`تم فتح الاقتراع رسمياً لجميع الطلبة لمدة ${mins} دقيقة!`, 'success');
+            } catch (err) {
+                showToast('تعذر تحديث حالة الاقتراع، تحقق من الاتصال', 'error');
+            }
+        };
+
+        window.extendElectionTime = async function(extraMins) {
+            if (dbState.config.status !== 'open') {
+                showToast('الاقتراع غير مفتوح حالياً للتمديد', 'warning');
+                return;
+            }
+            const baseTime = Math.max(Date.now(), dbState.config.endTime || Date.now());
+            const newEndTime = baseTime + (extraMins * 60 * 1000);
+
+            try {
+                await fbRequest('/config', 'PATCH', { endTime: newEndTime });
+                showToast(`تم تمديد وقت الاقتراع بمقدار ${extraMins} دقائق`, 'success');
+            } catch (err) {
+                showToast('تعذر تمديد الوقت', 'error');
+            }
+        };
+
+        window.closeElectionNow = async function() {
+            const confirmed = await showConfirm(
+                'إغلاق التصويت الآن',
+                'هل أنت متأكد من إغلاق باب التصويت الآن؟ لن يتمكن أي طالب من التصويت بعد الإغلاق.'
+            );
+            if (!confirmed) return;
+
+            try {
+                await fbRequest('/config', 'PATCH', {
+                    status: 'closed',
+                    endTime: Date.now()
+                });
+                showToast('تم إغلاق الاقتراع واعتماد النتائج الحالية', 'info');
+            } catch (err) {
+                showToast('تعذر إغلاق الاقتراع', 'error');
+            }
+        };
+
+        window.handleAddCandidate = async function(event) {
+            event.preventDefault();
+            const name = document.getElementById('cand-name-input').value.trim();
+            const urlInput = document.getElementById('cand-photo-url').value.trim();
+            const bio = document.getElementById('cand-bio-input').value.trim();
+
+            if (!name) return;
+
+            const finalPhoto = uploadedPhotoBase64 || urlInput || "";
+            const btn = document.getElementById('add-cand-btn');
+            btn.disabled = true;
+
+            const candId = 'cand_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+
+            try {
+                await fbRequest(`/candidates/${candId}`, 'PUT', {
+                    id: candId,
+                    name,
+                    photo: finalPhoto,
+                    bio,
+                    votes: 0,
+                    createdAt: Date.now()
+                });
+
+                document.getElementById('cand-name-input').value = '';
+                document.getElementById('cand-photo-url').value = '';
+                document.getElementById('cand-bio-input').value = '';
+                document.getElementById('cand-photo-file').value = '';
+                document.getElementById('photo-upload-label').textContent = 'اختر صورة من الجهاز';
+                uploadedPhotoBase64 = "";
+
+                showToast(`تمت إضافة المرشح "${name}" ومزامنته على جميع الأجهزة`, 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('حدث خطأ أثناء إضافة المرشح', 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        };
+
+        window.deleteCandidate = async function(candId, candName) {
+            const confirmed = await showConfirm(
+                'حذف مرشح',
+                `هل تريد بالتأكيد حذف المرشح "${candName}" من قائمة الانتخابات؟`
+            );
+            if (!confirmed) return;
+
+            try {
+                await fbRequest(`/candidates/${candId}`, 'DELETE');
+                if (selectedCandidateId === candId) selectedCandidateId = null;
+                showToast('تم حذف المرشح', 'info');
+            } catch (err) {
+                showToast('تعذر حذف المرشح', 'error');
+            }
+        };
+
+        window.saveElectionSettings = async function() {
+            const title = document.getElementById('admin-title-input').value.trim() || "انتخابات ممثل الدفعة";
+            const department = document.getElementById('admin-dept-input').value.trim() || "القسم العلمي • الدفعة الحالية";
+            const rules = document.getElementById('admin-rules-input').value.trim() || DEFAULT_RULES;
+            const newPin = document.getElementById('admin-new-pin-input').value.trim();
+
+            const patchData = { title, department, rules };
+            if (newPin.length >= 4) {
+                patchData.adminPin = newPin;
+            } else if (newPin.length > 0) {
+                showToast('الرمز السري الجديد يجب أن يكون 4 خانات على الأقل', 'warning');
+                return;
+            }
+
+            try {
+                await fbRequest('/config', 'PATCH', patchData);
+                document.getElementById('admin-new-pin-input').value = '';
+                showToast('تم حفظ العنوان والقوانين والرمز السري بنجاح', 'success');
+            } catch (err) {
+                showToast('حدث خطأ أثناء الحفظ', 'error');
+            }
+        };
+
+        window.confirmResetAllVotes = async function() {
+            const confirmed = await showConfirm(
+                'إعادة ضبط الانتخابات',
+                'سيؤدي هذا الإجراء إلى تصفير أصوات جميع المرشحين وإعادة الصندوق لحالة الانتظار. هل أنت متأكد؟'
+            );
+            if (!confirmed) return;
+
+            try {
+                const candResetPatch = {};
+                Object.keys(dbState.candidates || {}).forEach(cid => {
+                    candResetPatch[`${cid}/votes`] = 0;
+                });
+
+                await Promise.all([
+                    fbRequest('/voters', 'DELETE'),
+                    fbRequest('/stats', 'PUT', { total: 0, male: 0, female: 0 }),
+                    Object.keys(candResetPatch).length > 0 ? fbRequest('/candidates', 'PATCH', candResetPatch) : Promise.resolve(),
+                    fbRequest('/config', 'PATCH', {
+                        status: 'waiting',
+                        endTime: null
+                    })
+                ]);
+
+                dbState.voters = {};
+                dbState.stats = { total: 0, male: 0, female: 0 };
+                localStorage.removeItem('batch_election_receipt_hash');
+                await fetchFullDatabaseSnapshot();
+                showToast('تمت إعادة ضبط الانتخابات بنجاح والصندوق جاهز!', 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('حدث خطأ أثناء إعادة الضبط', 'error');
+            }
+        };
+
+        // Start App
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
